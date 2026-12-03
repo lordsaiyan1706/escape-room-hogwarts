@@ -10,7 +10,7 @@ All art, characters and music are original (see [ASSETS.md](ASSETS.md)).
 
 ## 1. Run it on your computer
 
-Needs Node.js 20 or newer.
+Needs Node.js 22.12 or newer (Node 20 works from 20.19). Check with `node -v`. Works on Windows, macOS and Linux.
 
 ```bash
 npm install
