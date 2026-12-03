@@ -18,7 +18,7 @@ export function useFx(view: ClientView, onBurst: (tone: 'success' | 'fail') => v
   useEffect(() => {
     const push = (tone: Toast['tone'], text: string, ms = 5200) => {
       const id = nextId++;
-      setToasts((t) => [...t.slice(-3), { id, tone, text }]);
+      setToasts((t) => [...t.slice(-1), { id, tone, text }]); // at most two at once, so they never bury the puzzle
       setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms);
     };
     const nameOf = (by?: string) => (by && by !== view.you ? view.players[by as 'A' | 'B']?.name : null);
