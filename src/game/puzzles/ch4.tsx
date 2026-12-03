@@ -106,7 +106,8 @@ export function C4Runes({ data, act }: PuzzleProps) {
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       {data.role === 'page' ? (
         <div className="relative mx-auto w-full max-w-3xl">
-          <div className="parchment grid gap-6 rounded-md p-6 md:grid-cols-2 md:p-10" style={{ backgroundImage: 'linear-gradient(90deg, transparent 49.5%, rgba(80,50,20,0.3) 50%, transparent 50.5%)' }}>
+          <div className="parchment grid gap-6 rounded-md p-6 md:grid-cols-2 md:p-10">
+          <div className="pointer-events-none absolute inset-y-4 left-1/2 hidden w-px bg-[rgba(80,50,20,0.25)] md:block" aria-hidden />
             <div className="hidden md:block">
               <p className="text-center font-heading text-sm uppercase tracking-[0.25em] text-wine">The Book of the Chamber</p>
               <svg viewBox="0 0 100 100" className="mx-auto mt-4 h-40 w-40 text-wine/70">

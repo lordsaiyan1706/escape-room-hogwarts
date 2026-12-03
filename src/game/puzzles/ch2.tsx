@@ -134,7 +134,8 @@ function FieldGuide({ data, view }: PuzzleProps) {
   const nameOf = (id: string | null) => data.labels.find((l: any) => l.id === id)?.name;
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-      <div className="parchment rounded-md p-5 md:p-8" style={{ backgroundImage: 'linear-gradient(90deg, transparent 49.6%, rgba(80,50,20,0.25) 50%, transparent 50.4%)' }}>
+      <div className="parchment rounded-md p-5 md:p-8">
+          <div className="pointer-events-none absolute inset-y-4 left-1/2 hidden w-px bg-[rgba(80,50,20,0.25)] md:block" aria-hidden />
         <p className="text-center font-heading text-sm uppercase tracking-[0.25em] text-wine">Vane&rsquo;s Field Guide to the Store Cupboard</p>
         <p className="mb-4 text-center text-sm italic text-ink/60">"Know your ingredients by sight. Labels are for the incompetent." — C.V.</p>
         <div className="grid gap-4 md:grid-cols-2">
