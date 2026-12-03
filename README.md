@@ -4,7 +4,7 @@ A cinematic, two-player online co-op escape room for the browser (desktop and mo
 
 **Five chapters:** The Mysterious Letter · The Potion Master's Challenge · The Enchanted Chessboard · The Forbidden Library · The Enchanted Chamber. Each player sees different clues, so you have to talk to each other. Every puzzle has three hint levels, and a hidden memory waits in each chapter. The ending is a personal anniversary message.
 
-All art, characters and music are original (see [ASSETS.md](ASSETS.md)).
+All art, characters and music are original (see [ASSETS.md](ASSETS.md)). A full walkthrough with every answer is in [SOLUTIONS.md](SOLUTIONS.md). Spoilers, so keep it from your partner!
 
 ---
 

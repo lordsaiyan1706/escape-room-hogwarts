@@ -188,6 +188,15 @@ describe('full playthrough', () => {
     const v = g.view('B');
     expect(v.finale?.lines[2]).toBe('HAPPY ANNIVERSARY!');
     expect(v.finale?.speakerName).toBe('Harry');
+    // players kept the default lobby names: fall back to the Gift Setup names
+    expect(v.finale?.names).toEqual([DEFAULT_PERSONALIZATION.yourName, DEFAULT_PERSONALIZATION.partnerName]);
+    // names typed in the lobby are the ones celebrated at the end
+    g.r.players.A!.name = 'Aurora';
+    g.r.players.B!.name = 'Cassian';
+    const named = g.view('A').finale!;
+    expect(named.names).toEqual(['Aurora', 'Cassian']);
+    expect(named.signedBy).toBe('Aurora');
+    expect(g.e.view('A', { A: true, B: true }, { ...DEFAULT_PERSONALIZATION, yourName: 'Sam' }).finale!.signedBy).toBe('Sam');
   });
 
   it('asymmetric views: each player only sees their half', () => {
