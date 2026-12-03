@@ -122,12 +122,31 @@ export function Lobby({ view, onSettings }: { view: ClientView; onSettings: () =
   }, []);
 
   const copy = async (what: 'code' | 'link') => {
+    const text = what === 'code' ? view.code : link;
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(what === 'code' ? view.code : link);
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // Plain-http pages (e.g. a phone on the home network) have no clipboard API.
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+    }
+    if (ok) {
       setCopied(what);
       setTimeout(() => setCopied(null), 1800);
-    } catch {
-      /* clipboard may be unavailable */
+    } else {
+      window.prompt('Copy this and send it to your partner:', text);
     }
   };
 
