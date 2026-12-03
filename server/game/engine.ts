@@ -9,7 +9,7 @@ import type {
   Slot,
 } from '../../shared/protocol.ts';
 import { DEFAULT_AVATAR, otherSlot } from '../../shared/protocol.ts';
-import type { Personalization } from '../personalization.ts';
+import { DEFAULT_PERSONALIZATION, type Personalization } from '../personalization.ts';
 import type { StepCtx, StepDef } from './types.ts';
 import { chapter1 } from './chapter1.ts';
 import { chapter2 } from './chapter2.ts';
@@ -76,8 +76,19 @@ export function newRoomState(code: string): RoomState {
   };
 }
 
+const DEFAULT_NAMES = { A: 'First Wizard', B: 'Second Wizard' } as const;
+
+/** The two names celebrated at the end: what the players typed in the lobby, else the Gift Setup names. */
+function finaleNames(r: RoomState, pz: Personalization): [string, string] {
+  const pick = (slot: Slot, fallback: string) => {
+    const n = r.players[slot]?.name?.trim();
+    return n && n !== DEFAULT_NAMES[slot] ? n : fallback;
+  };
+  return [pick('A', pz.yourName), pick('B', pz.partnerName)];
+}
+
 export function newPlayer(slot: Slot, token: string): PlayerRec {
-  return { slot, token, name: slot === 'A' ? 'First Wizard' : 'Second Wizard', house: null, avatar: { ...DEFAULT_AVATAR, hair: slot === 'A' ? 0 : 2, hairColor: slot === 'A' ? 1 : 3 }, ready: false, paused: false };
+  return { slot, token, name: DEFAULT_NAMES[slot], house: null, avatar: { ...DEFAULT_AVATAR, hair: slot === 'A' ? 0 : 2, hairColor: slot === 'A' ? 1 : 3 }, ready: false, paused: false };
 }
 
 export function currentStep(r: RoomState): StepDef | null {
@@ -279,7 +290,8 @@ export class Engine {
               speakerName: pz.speakerName,
               lines: pz.lines,
               finalMessage: pz.finalMessage,
-              names: [pz.yourName, pz.partnerName],
+              names: finaleNames(r, pz),
+              signedBy: pz.yourName !== DEFAULT_PERSONALIZATION.yourName ? pz.yourName : finaleNames(r, pz)[0],
               date: pz.anniversaryDate,
               photo: pz.finalPhoto,
               photoCaption: pz.finalPhotoCaption,

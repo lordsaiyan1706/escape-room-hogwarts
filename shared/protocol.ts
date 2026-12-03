@@ -55,7 +55,10 @@ export interface FinaleView {
   speakerName: string;
   lines: string[];
   finalMessage: string;
+  /** [Player 1's name, Player 2's name] as typed in the lobby. */
   names: [string, string];
+  /** Who signs the final letter. */
+  signedBy: string;
   date: string;
   photo?: string;
   photoCaption?: string;

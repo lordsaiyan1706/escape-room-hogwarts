@@ -127,7 +127,7 @@ export function Setup({ onBack }: { onBack: () => void }) {
           <div className="space-y-6">
             <Panel title="The two of you">
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Your name (the gift-giver)">
+                <Field label="Your name (the gift-giver)" hint="Signs your final letter. The anniversary screen shows the names you both type in the lobby; these are only used if a name is left unchanged.">
                   <input className={inputClass} value={pz.yourName} maxLength={60} onChange={(e) => set({ yourName: e.target.value })} />
                 </Field>
                 <Field label="Their name">
@@ -201,7 +201,7 @@ export function Setup({ onBack }: { onBack: () => void }) {
               <MagicButton
                 variant="ghost"
                 onClick={() =>
-                  setPreview({ startedAt: 0, speakerName: pz.speakerName, lines: pz.lines, finalMessage: pz.finalMessage, names: [pz.yourName, pz.partnerName], date: pz.anniversaryDate, photo: pz.finalPhoto, photoCaption: pz.finalPhotoCaption, signature: pz.signature, headline: pz.headline })
+                  setPreview({ startedAt: 0, speakerName: pz.speakerName, lines: pz.lines, finalMessage: pz.finalMessage, names: [pz.yourName, pz.partnerName], signedBy: pz.yourName, date: pz.anniversaryDate, photo: pz.finalPhoto, photoCaption: pz.finalPhotoCaption, signature: pz.signature, headline: pz.headline })
                 }
               >
                 Preview the ending

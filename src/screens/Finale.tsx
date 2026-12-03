@@ -197,9 +197,9 @@ export function Finale({ view, preview, onExit }: { view: ClientView | null; pre
                   {t >= tl.letterEnd + 400 && (
                     <motion.p className="mt-6 text-right font-hand text-2xl italic text-wine" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.2 }}>
                       {f.signature}
-                      {f.signature && f.names[0] ? ',' : ''}
+                      {f.signature && f.signedBy ? ',' : ''}
                       <br />
-                      {f.names[0]}
+                      {f.signedBy}
                     </motion.p>
                   )}
                 </motion.div>
