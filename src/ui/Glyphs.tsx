@@ -2,7 +2,7 @@
 import type { ReactElement } from 'react';
 
 const CIPHER_PATHS: Record<string, ReactElement> = {
-  moon: <path d="M62 12 A38 38 0 1 0 62 88 A30 30 0 1 1 62 12 Z" />,
+  moon: <path d="M62 12 A38 38 0 1 0 62 88 A46 46 0 0 1 62 12 Z" />,
   star: <path d="M50 8 L61 38 L93 38 L67 57 L77 89 L50 70 L23 89 L33 57 L7 38 L39 38 Z" />,
   owl: (
     <g>
