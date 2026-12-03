@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: enchanted-chamber
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: SETUP_PIN
+        sync: false
+    disk:
+      name: chamber-data
+      mountPath: /data
+      sizeGB: 1

@@ -1,0 +1,201 @@
+@import '@fontsource/cinzel-decorative/latin-400.css';
+@import '@fontsource/cinzel-decorative/latin-700.css';
+@import '@fontsource/cinzel/latin-400.css';
+@import '@fontsource/cinzel/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-400-italic.css';
+@import '@fontsource/im-fell-english/latin-400.css';
+@import '@fontsource/im-fell-english/latin-400-italic.css';
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #05081a;
+  --color-navy: #0b1330;
+  --color-midnight: #121c42;
+  --color-dusk: #1c2a5c;
+  --color-burgundy: #4e0d1d;
+  --color-wine: #7a1830;
+  --color-ruby: #a3263f;
+  --color-gold: #c9a24a;
+  --color-gold-light: #f2d78d;
+  --color-gold-dim: #8a6a2a;
+  --color-parchment: #efe0bd;
+  --color-parchment-dark: #d6bf8e;
+  --color-ink: #2b1a0c;
+  --color-silver: #c8d2e4;
+  --font-display: 'Cinzel Decorative', 'Cinzel', serif;
+  --font-heading: 'Cinzel', Georgia, serif;
+  --font-body: 'Cormorant Garamond', Georgia, serif;
+  --font-hand: 'IM Fell English', 'Cormorant Garamond', Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+  --glow-gold: 0 0 18px rgba(242, 215, 141, 0.45), 0 0 2px rgba(242, 215, 141, 0.8);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: #ece3cf;
+  font-family: var(--font-body);
+  font-size: 18px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+body.wand-cursor,
+body.wand-cursor button,
+body.wand-cursor [role='button'] {
+  cursor: none;
+}
+input,
+textarea,
+button {
+  font: inherit;
+}
+::selection {
+  background: rgba(201, 162, 74, 0.4);
+}
+
+/* ---------- parchment & panels ---------- */
+.parchment {
+  color: var(--color-ink);
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(255, 250, 235, 0.65), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(120, 80, 30, 0.28), transparent 60%),
+    radial-gradient(ellipse at 50% 50%, #f3e6c6 0%, #e9d5a8 60%, #cdb07a 100%);
+  box-shadow:
+    inset 0 0 60px rgba(120, 78, 28, 0.45),
+    inset 0 0 8px rgba(90, 55, 20, 0.5),
+    0 20px 50px rgba(0, 0, 0, 0.55);
+  position: relative;
+}
+.parchment::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.32 0 0 0 0 0.15 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.glass {
+  background: linear-gradient(160deg, rgba(20, 30, 70, 0.82), rgba(8, 12, 32, 0.9));
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    inset 0 0 30px rgba(201, 162, 74, 0.07),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.gold-frame {
+  position: relative;
+}
+.gold-frame::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(201, 162, 74, 0.35);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.text-gold-gradient {
+  background: linear-gradient(180deg, #fff3c9 0%, #f2d78d 35%, #c9a24a 65%, #8a6a2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.glow-text {
+  text-shadow:
+    0 0 12px rgba(242, 215, 141, 0.55),
+    0 0 40px rgba(242, 215, 141, 0.25);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(201, 162, 74, 0.4);
+  border-radius: 3px;
+}
+
+/* ---------- ambient keyframes (disabled under reduced motion) ---------- */
+@keyframes flicker {
+  0%, 100% { opacity: 1; transform: scale(1) translateY(0); }
+  25% { opacity: 0.88; transform: scale(0.97, 1.04) translateY(-1px); }
+  50% { opacity: 0.95; transform: scale(1.03, 0.97); }
+  75% { opacity: 0.85; transform: scale(0.98, 1.03) translateY(-0.5px); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 4px rgba(242, 215, 141, 0.4)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 14px rgba(242, 215, 141, 0.9)); }
+}
+@keyframes bubble-rise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-70px) scale(1.1); opacity: 0; }
+}
+@keyframes drift {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(14px, -8px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.anim-flicker { animation: flicker 2.4s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+.anim-float { animation: float 6s ease-in-out infinite; }
+.anim-sway { animation: sway 7s ease-in-out infinite; transform-origin: 50% 0; transform-box: fill-box; }
+.anim-pulse { animation: pulse-glow 2.6s ease-in-out infinite; }
+.anim-twinkle { animation: twinkle 3s ease-in-out infinite; }
+.anim-drift { animation: drift 9s ease-in-out infinite; }
+.anim-spin-slow { animation: spin-slow 60s linear infinite; transform-origin: center; transform-box: fill-box; }
+
+.reduced-motion .anim-flicker,
+.reduced-motion .anim-float,
+.reduced-motion .anim-sway,
+.reduced-motion .anim-pulse,
+.reduced-motion .anim-twinkle,
+.reduced-motion .anim-drift,
+.reduced-motion .anim-spin-slow {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-flicker, .anim-float, .anim-sway, .anim-twinkle, .anim-drift, .anim-spin-slow { animation-duration: 0s !important; animation: none !important; }
+}
+
+/* focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 2px;
+}
