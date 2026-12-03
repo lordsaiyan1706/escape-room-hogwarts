@@ -17,11 +17,9 @@ interface Snapshot {
   clockOffset: number; // serverNow - Date.now()
 }
 
-const SESSION_KEY = 'ec.session';
-
-function loadSession(): Session | null {
+function loadSession(key: string): Session | null {
   try {
-    const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null');
+    const s = JSON.parse(localStorage.getItem(key) ?? 'null');
     return s && s.code && s.token ? s : null;
   } catch {
     return null;
@@ -30,7 +28,10 @@ function loadSession(): Session | null {
 
 class GameClient {
   private ws: WebSocket | null = null;
-  private snap: Snapshot = { status: 'idle', view: null, session: loadSession(), error: null, clockOffset: 0 };
+  private snap: Snapshot;
+  constructor(private sessionKey: string) {
+    this.snap = { status: 'idle', view: null, session: loadSession(sessionKey), error: null, clockOffset: 0 };
+  }
   private listeners = new Set<() => void>();
   private fxListeners = new Set<(fx: Fx) => void>();
   private pending: ClientMsg | null = null;
@@ -106,7 +107,7 @@ class GameClient {
     switch (msg.t) {
       case 'joined': {
         const session = { code: msg.code, token: msg.token, slot: msg.slot };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        localStorage.setItem(this.sessionKey, JSON.stringify(session));
         this.set({ session, error: null });
         break;
       }
@@ -179,7 +180,7 @@ class GameClient {
   }
 
   private forget() {
-    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(this.sessionKey);
     this.set({ session: null, view: null });
   }
 
@@ -188,8 +189,139 @@ class GameClient {
   }
 }
 
-export const client = new GameClient();
-if (typeof window !== 'undefined') (window as any).__ec = client;
+/**
+ * Solo mode: one browser plays both parts. Two real connections (Player 1 and
+ * Player 2) join the same chamber; `client` forwards to whichever is active and
+ * the switcher flips between them.
+ */
+const SOLO_KEY = 'ec.solo';
+const players = { A: new GameClient('ec.session'), B: new GameClient('ec.session.p2') };
+
+class ActiveClient {
+  private active: Slot = 'A';
+  private solo = localStorage.getItem(SOLO_KEY) === '1';
+  private listeners = new Set<() => void>();
+  private fxListeners = new Set<(fx: Fx) => void>();
+  private snap: Snapshot & { solo: boolean; active: Slot } = { ...players.A.get(), solo: this.solo, active: 'A' };
+
+  constructor() {
+    for (const slot of ['A', 'B'] as Slot[]) {
+      const c = players[slot];
+      c.subscribe(() => {
+        // Player 1 got its chamber code: bring Player 2 in.
+        if (slot === 'A' && this.solo && c.get().session && !players.B.get().session && this.awaitingPartner) {
+          this.awaitingPartner = false;
+          players.B.join(c.get().session!.code);
+        }
+        this.emit();
+      });
+      c.onFx((fx) => {
+        if (slot === this.active) this.fxListeners.forEach((l) => l(fx));
+      });
+    }
+  }
+  private awaitingPartner = false;
+
+  private cur() {
+    return players[this.active];
+  }
+  private emit() {
+    this.snap = { ...this.cur().get(), solo: this.solo, active: this.active };
+    this.listeners.forEach((l) => l());
+  }
+  private both() {
+    return this.solo ? [players.A, players.B] : [players.A];
+  }
+
+  get = () => this.snap;
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => {
+      this.listeners.delete(l);
+    };
+  };
+  onFx(l: (fx: Fx) => void) {
+    this.fxListeners.add(l);
+    return () => {
+      this.fxListeners.delete(l);
+    };
+  }
+
+  isSolo() {
+    return this.solo;
+  }
+  activeSlot() {
+    return this.active;
+  }
+  /** Show the game through Player 1's ('A') or Player 2's ('B') eyes. */
+  switchTo(slot: Slot) {
+    if (!this.solo || slot === this.active) return;
+    this.active = slot;
+    this.emit();
+  }
+  /** The other player's view, for the switcher. */
+  other() {
+    return players[this.active === 'A' ? 'B' : 'A'].get();
+  }
+
+  hasSession() {
+    return players.A.hasSession();
+  }
+  connect() {
+    this.both().forEach((c) => c.connect());
+  }
+  send(msg: ClientMsg) {
+    this.cur().send(msg);
+  }
+  create() {
+    this.setSolo(false);
+    players.A.create();
+  }
+  /** Create a chamber and join it as both players. */
+  createSolo() {
+    players.B.leave();
+    this.setSolo(true);
+    this.awaitingPartner = true;
+    players.A.create();
+  }
+  join(code: string) {
+    this.setSolo(false);
+    players.A.join(code);
+  }
+  resume() {
+    this.both().forEach((c) => c.resume());
+  }
+  act(step: string, action: unknown) {
+    // Hold-together moments need both hands: in solo mode one press holds for both players.
+    if (this.solo && (action as { type?: string })?.type === 'hold') {
+      players.A.act(step, action);
+      players.B.act(step, action);
+    } else this.cur().act(step, action);
+  }
+  clearError() {
+    this.cur().clearError();
+  }
+  leave() {
+    this.both().forEach((c) => c.leave());
+    this.setSolo(false);
+  }
+  suspend() {
+    this.both().forEach((c) => c.suspend());
+  }
+  serverNow() {
+    return this.cur().serverNow();
+  }
+  private setSolo(v: boolean) {
+    this.solo = v;
+    this.active = 'A';
+    if (v) localStorage.setItem(SOLO_KEY, '1');
+    else localStorage.removeItem(SOLO_KEY);
+    this.emit();
+  }
+}
+
+export const client = new ActiveClient();
+if (typeof window !== 'undefined') Object.assign(window as any, { __ec: players.A, __ecB: players.B, __ecActive: client });
 
 export function useClient() {
   return useSyncExternalStore(client.subscribe, client.get);

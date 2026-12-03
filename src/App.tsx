@@ -11,6 +11,7 @@ import { SettingsPanel } from './screens/SettingsPanel';
 import { Setup } from './screens/Setup';
 import { settings, useSettings } from './settings';
 import { Icon } from './ui/kit';
+import { SoloSwitcher } from './ui/SoloSwitcher';
 import { WandCursor } from './ui/WandCursor';
 
 type Screen = 'intro' | 'menu' | 'setup';
@@ -57,7 +58,7 @@ export function App() {
   } else if (view) {
     key = view.phase;
     content =
-      view.phase === 'lobby' ? <Lobby view={view} onSettings={() => setSettingsOpen(true)} /> : view.phase === 'playing' ? <Game view={view} /> : <Finale view={view} />;
+      view.phase === 'lobby' ? <Lobby key={snap.active} view={view} onSettings={() => setSettingsOpen(true)} /> : view.phase === 'playing' ? <Game key={snap.active} view={view} /> : <Finale view={view} />;
   } else if (screen === 'intro') {
     key = 'intro';
     content = <Intro onDone={() => setScreen('menu')} />;
@@ -88,6 +89,7 @@ export function App() {
             <Icon name={s.muted ? 'mute' : 'sound'} size={18} />
           </button>
         ) : null}
+        {screen !== 'setup' && <SoloSwitcher />}
         <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         <WandCursor />
       </div>

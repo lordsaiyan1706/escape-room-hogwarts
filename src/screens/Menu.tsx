@@ -40,7 +40,7 @@ export function MainMenu({ onSettings, onSetup, initialCode }: { onSettings: () 
                     <MagicButton size="lg" variant="ruby" onClick={() => client.resume()} disabled={busy}>
                       Continue our adventure
                     </MagicButton>
-                    <p className="-mt-2 text-center text-sm italic text-parchment/60">Chamber {snap.session.code} — your progress is safe.</p>
+                    <p className="-mt-2 text-center text-sm italic text-parchment/60">Chamber {snap.session.code}{snap.solo ? ' (solo)' : ''} — your progress is safe.</p>
                     <Ornament className="my-1" />
                   </>
                 )}
@@ -52,6 +52,13 @@ export function MainMenu({ onSettings, onSetup, initialCode }: { onSettings: () 
                 </MagicButton>
                 <p className="text-center text-base italic leading-snug text-parchment/65">
                   One of you creates the chamber and shares the code. Play on two separate devices — and stay on a call together. You will need to talk.
+                </p>
+                <Ornament className="my-1" />
+                <MagicButton size="md" variant="ghost" onClick={() => client.createSolo()} disabled={busy}>
+                  Play both parts (solo)
+                </MagicButton>
+                <p className="-mt-2 text-center text-sm italic leading-snug text-parchment/55">
+                  Play both parts on this device and switch between them whenever you like.
                 </p>
               </div>
             ) : (

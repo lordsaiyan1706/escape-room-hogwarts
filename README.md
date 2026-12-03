@@ -69,6 +69,8 @@ Environment variables:
 4. Each of you picks a name, a house and a look, then presses **Ready**. Player 1 starts the adventure.
 5. Talk! You each see different things. Describe what you see, read your clues aloud and act together.
 
+**Solo mode (play both parts yourself).** On the menu choose **Play both parts (solo)**. One browser joins the chamber as both players. Use the two portraits on the left edge (or the `` ` `` key) to switch between Player 1's and Player 2's view. Each view still shows only that player's clues. A hold-together button holds for both players at once. Progress for both is saved, so a refresh brings both back.
+
 Good to know:
 - **Hints:** the lightbulb gives three levels per puzzle, from gentle to the full answer. Nobody can get permanently stuck.
 - **Journal** (book icon) keeps every clue you have found. **Satchel** holds items. **Memory Book** (heart) holds unlocked memories. **Map** shows progress.
