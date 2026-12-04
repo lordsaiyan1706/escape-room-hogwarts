@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { ClientMsg, ClientView, Fx, ServerMsg, Slot } from '../../shared/protocol';
+import type { ClientMsg, ClientView, DevOp, DevStep, Fx, ServerMsg, Slot } from '../../shared/protocol';
 
 export type ConnStatus = 'idle' | 'connecting' | 'open' | 'reconnecting';
 
@@ -9,7 +9,17 @@ interface Session {
   slot: Slot;
 }
 
+export interface DevState {
+  ok: boolean;
+  message: string;
+  steps: DevStep[] | null;
+  n: number; // bumps with every reply
+}
+
+const DEV_KEY = 'ec.dev';
+
 interface Snapshot {
+  dev: DevState | null;
   status: ConnStatus;
   view: ClientView | null;
   session: Session | null;
@@ -30,7 +40,7 @@ function loadSession(): Session | null {
 
 class GameClient {
   private ws: WebSocket | null = null;
-  private snap: Snapshot = { status: 'idle', view: null, session: loadSession(), error: null, clockOffset: 0 };
+  private snap: Snapshot = { dev: null, status: 'idle', view: null, session: loadSession(), error: null, clockOffset: 0 };
   private listeners = new Set<() => void>();
   private fxListeners = new Set<(fx: Fx) => void>();
   private pending: ClientMsg | null = null;
@@ -123,6 +133,14 @@ class GameClient {
       case 'left':
         this.forget();
         break;
+      case 'dev': {
+        if (msg.ok && msg.steps && this.devTry) sessionStorage.setItem(DEV_KEY, this.devTry);
+        if (!msg.ok && /password/i.test(msg.message)) sessionStorage.removeItem(DEV_KEY);
+        this.devTry = null;
+        const prev = this.snap.dev;
+        this.set({ dev: { ok: msg.ok, message: msg.message, steps: msg.steps ?? prev?.steps ?? null, n: (prev?.n ?? 0) + 1 } });
+        break;
+      }
     }
   }
 
@@ -132,7 +150,7 @@ class GameClient {
 
   send(msg: ClientMsg) {
     if (this.ws?.readyState === WebSocket.OPEN) this.raw(msg);
-    else if (msg.t === 'create' || msg.t === 'join') {
+    else if (msg.t === 'create' || msg.t === 'join' || msg.t === 'dev') {
       this.pending = msg;
       this.connect();
     }
@@ -158,6 +176,28 @@ class GameClient {
 
   act(step: string, action: unknown) {
     this.send({ t: 'act', step, action });
+  }
+
+  // ---------- developer mode ----------
+  private devTry: string | null = null;
+
+  /** Is a developer password saved for this tab? */
+  devUnlocked() {
+    return !!sessionStorage.getItem(DEV_KEY);
+  }
+  devUnlock(password: string) {
+    this.devTry = password;
+    this.send({ t: 'dev', password, op: 'check' });
+  }
+  dev(op: DevOp, arg?: string) {
+    const password = sessionStorage.getItem(DEV_KEY);
+    if (!password) return;
+    if (op === 'check') this.devTry = password;
+    this.send({ t: 'dev', password, op, arg });
+  }
+  devLock() {
+    sessionStorage.removeItem(DEV_KEY);
+    this.set({ dev: null });
   }
 
   clearError() {

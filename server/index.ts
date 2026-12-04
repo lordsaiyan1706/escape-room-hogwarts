@@ -1,3 +1,4 @@
+import { DEV_PASSWORD } from './dev.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -165,5 +166,6 @@ process.on('SIGTERM', shutdown);
 
 server.listen(PORT, () => {
   console.log(`\n  ✦ The Enchanted Chamber is listening on http://localhost:${PORT}`);
+  console.log(`  ✦ Developer password: ${DEV_PASSWORD}${process.env.DEV_PASSWORD ? ' (from DEV_PASSWORD)' : ''}`);
   console.log(`  ✦ Gift setup PIN: ${PIN}${process.env.SETUP_PIN ? ' (from SETUP_PIN)' : ` (saved in ${path.join(DATA_DIR, 'setup-pin.txt')})`}\n`);
 });

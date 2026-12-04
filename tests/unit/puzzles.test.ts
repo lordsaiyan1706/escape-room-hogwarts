@@ -8,6 +8,7 @@ import { KING_BOARD, KNIGHT_BOARD } from '../../server/game/chapter3.ts';
 import { BOOKS, RUNES, RUNE_MESSAGE, SOLUTION } from '../../server/game/chapter4.ts';
 import { LEVERS, STAIR_START, STAIR_TARGET } from '../../server/game/chapter5.ts';
 import type { Fx, Slot } from '../../shared/protocol.ts';
+import { DEV_STEPS, jumpTo, solveCurrentStep } from '../../server/game/solver.ts';
 
 function makeGame() {
   const fx: Fx[] = [];
@@ -261,5 +262,79 @@ describe('full playthrough', () => {
     g.e.start();
     g.act('B', { type: 'find', index: 0 }); // B has no letter
     expect(g.view('A').step!.data.marks[0].found).toBe(false);
+  });
+});
+
+describe('developer mode', () => {
+  const ready = () => {
+    const g = makeGame();
+    g.e.setReady('A', true);
+    g.e.setReady('B', true);
+    g.e.start();
+    return g;
+  };
+
+  it('jumps to every puzzle with the clues and items from earlier steps', () => {
+    for (const target of DEV_STEPS) {
+      const g = ready();
+      expect(jumpTo(g.e, target.id)).toBe(true);
+      expect(g.step()).toBe(target.id);
+      expect(g.r.chapter).toBe(target.chapter);
+      // then the rest of the game can still be played normally from there
+      let guard = 0;
+      while (g.r.phase === 'playing' && guard++ < 50) solveStep(g);
+      expect(g.r.phase).toBe('finale');
+    }
+    const g = ready();
+    jumpTo(g.e, 'c1_password');
+    expect(g.view('A').journal.some((j) => j.id === 'c1-symbols')).toBe(true);
+    expect(g.view('B').journal.some((j) => j.id === 'c1-cipher')).toBe(true);
+    jumpTo(g.e, 'c5_seals');
+    expect(g.r.inventory.map((i) => i.id).sort()).toEqual(['key', 'lens']);
+  });
+
+  it('solves each puzzle even after a half-finished attempt, without any messages', () => {
+    const g = ready();
+    // half-brewed and wrongly-pulled states must not get in the way
+    jumpTo(g.e, 'c2_brew');
+    g.act('B', { type: 'flame', level: 'high' });
+    g.act('A', { type: 'add', ingredient: 'unicorn' });
+    g.fx.length = 0;
+    expect(solveCurrentStep(g.e)).toBe(true);
+    expect(g.fx).toEqual([]);
+    jumpTo(g.e, 'c5_stairs');
+    g.act('B', { type: 'lever', n: 2 });
+    g.act('B', { type: 'lever', n: 0 });
+    expect(solveCurrentStep(g.e)).toBe(true);
+    expect(g.step()).toBe('c5_seals');
+    let guard = 0;
+    while (g.r.phase === 'playing' && guard++ < 20) expect(solveCurrentStep(g.e)).toBe(true);
+    expect(g.r.phase).toBe('finale');
+    expect(g.r.memories.sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('jumps to the finale, restarts, and goes back to the lobby', () => {
+    const g = ready();
+    expect(jumpTo(g.e, 'finale')).toBe(true);
+    expect(g.r.phase).toBe('finale');
+    expect(g.view('A').finale).not.toBeNull();
+    expect(jumpTo(g.e, 'c3_king')).toBe(true);
+    expect(g.r.phase).toBe('playing');
+    g.e.resetProgress('playing');
+    expect(g.step()).toBe('c1_letter');
+    expect(g.r.journal).toEqual([]);
+    g.e.resetProgress('lobby');
+    expect(g.r.phase).toBe('lobby');
+    expect(g.r.players.A?.ready).toBe(false);
+    expect(g.r.players.B?.name).toBe('Second Wizard');
+    expect(jumpTo(g.e, 'nonsense')).toBe(false);
+  });
+
+  it('reveals all hints and unlocks all memories', () => {
+    const g = ready();
+    g.e.revealHints();
+    expect(g.view('A').step?.hints).toHaveLength(3);
+    g.e.unlockAllMemories();
+    expect(g.view('B').memories.map((m) => m.chapter)).toEqual([1, 2, 3, 4, 5]);
   });
 });

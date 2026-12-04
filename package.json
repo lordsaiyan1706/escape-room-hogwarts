@@ -12,7 +12,8 @@
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "e2e": "node tests/e2e/playthrough.mjs"
+    "e2e": "node tests/e2e/playthrough.mjs",
+    "e2e:dev": "node tests/e2e/dev.mjs"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

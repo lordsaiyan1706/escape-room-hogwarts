@@ -125,7 +125,16 @@ export type ClientMsg =
   | { t: 'orb'; chapter: number }
   | { t: 'presence'; paused: boolean }
   | { t: 'replay-finale' }
+  | { t: 'dev'; password: string; op: DevOp; arg?: string }
   | { t: 'ping' };
+
+/** Developer mode (password-protected): test and skip through the adventure. */
+export type DevOp = 'check' | 'solve' | 'jump' | 'restart' | 'lobby' | 'hints' | 'memories';
+export interface DevStep {
+  id: string;
+  chapter: number;
+  title: string;
+}
 
 export type ServerMsg =
   | { t: 'joined'; code: string; token: string; slot: Slot }
@@ -133,6 +142,7 @@ export type ServerMsg =
   | { t: 'fx'; fx: Fx }
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }
+  | { t: 'dev'; ok: boolean; message: string; steps?: DevStep[] }
   | { t: 'pong' };
 
 export const DEFAULT_AVATAR: AvatarSpec = { hair: 0, hairColor: 1, skin: 1, eyes: 0, glasses: false };
