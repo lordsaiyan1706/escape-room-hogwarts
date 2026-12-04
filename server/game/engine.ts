@@ -108,6 +108,13 @@ export class Engine {
     private hooks: EngineHooks,
   ) {}
 
+  /** While set (developer skips), effects are silenced and timers run at once. */
+  private quiet: (() => void)[] | null = null;
+
+  private emit(fx: Fx) {
+    if (!this.quiet) this.hooks.fx(fx);
+  }
+
   private touch() {
     this.r.updatedAt = Date.now();
   }
@@ -155,11 +162,11 @@ export class Engine {
     const stepId = currentStep(r)?.id;
     return {
       slot: slot as Slot,
-      fx: (fx) => this.hooks.fx(fx),
+      fx: (fx) => this.emit(fx),
       addItem: (item) => {
         if (!r.inventory.some((i) => i.id === item.id)) {
           r.inventory.push(item);
-          this.hooks.fx({ kind: 'item', item });
+          this.emit({ kind: 'item', item });
         }
       },
       hasItem: (id) => r.inventory.some((i) => i.id === id),
@@ -171,7 +178,7 @@ export class Engine {
         if (currentStep(r)?.id !== stepId) return;
         this.completeStep(message);
       },
-      later: (ms, fn) => this.hooks.later(ms, fn),
+      later: (ms, fn) => (this.quiet ? this.quiet.push(fn) : this.hooks.later(ms, fn)),
       now: () => Date.now(),
     };
   }
@@ -189,8 +196,8 @@ export class Engine {
     const used = this.r.hintsUsed[step.id] ?? 0;
     if (used >= step.hints.length) return;
     this.r.hintsUsed[step.id] = used + 1;
-    this.hooks.fx({ kind: 'hint', level: used + 1 });
-    this.hooks.fx({ kind: 'partner', message: `${this.r.players[slot]?.name ?? 'Your partner'} consulted the crystal ball (hint ${used + 1}).` });
+    this.emit({ kind: 'hint', level: used + 1 });
+    this.emit({ kind: 'partner', message: `${this.r.players[slot]?.name ?? 'Your partner'} consulted the crystal ball (hint ${used + 1}).` });
     this.touch();
   }
 
@@ -204,7 +211,7 @@ export class Engine {
   private unlockMemory(chapter: number) {
     if (this.r.memories.includes(chapter)) return;
     this.r.memories.push(chapter);
-    this.hooks.fx({ kind: 'memory', chapter });
+    this.emit({ kind: 'memory', chapter });
   }
 
   private completeStep(message?: string) {
@@ -212,7 +219,7 @@ export class Engine {
     const step = currentStep(r);
     if (!step) return;
     r.completedSteps.push(step.id);
-    this.hooks.fx({ kind: 'step-complete', stepId: step.id, message });
+    this.emit({ kind: 'step-complete', stepId: step.id, message });
     const steps = CHAPTER_STEPS[r.chapter - 1];
     if (r.stepIdx + 1 < steps.length) {
       r.stepIdx++;
@@ -220,7 +227,7 @@ export class Engine {
     } else {
       r.chaptersCompleted.push(r.chapter);
       this.unlockMemory(r.chapter);
-      this.hooks.fx({ kind: 'chapter-complete', chapter: r.chapter });
+      this.emit({ kind: 'chapter-complete', chapter: r.chapter });
       if (r.chapter === 5) {
         r.phase = 'finale';
         r.chapter = 6;
@@ -245,6 +252,55 @@ export class Engine {
   revive() {
     for (const p of Object.values(this.r.players)) if (p) p.paused = false;
     for (const [id, s] of Object.entries(this.r.stepStates)) STEP_BY_ID.get(id)?.revive?.(s);
+  }
+
+  // ---------- developer mode ----------
+
+  /** Run fn silently, with step timers (like hold-together) firing immediately. */
+  quietly(fn: () => void) {
+    const outer = this.quiet;
+    const queue: (() => void)[] = outer ?? [];
+    this.quiet = queue;
+    try {
+      fn();
+      for (let i = 0; i < 100 && queue.length; i++) queue.shift()!();
+    } finally {
+      this.quiet = outer;
+    }
+    this.touch();
+  }
+
+  /** Forget all progress. 'playing' restarts at chapter 1; 'lobby' goes back to character select. */
+  resetProgress(phase: 'playing' | 'lobby') {
+    const r = this.r;
+    const fresh = newRoomState(r.code);
+    Object.assign(r, { ...fresh, code: r.code, createdAt: r.createdAt, players: r.players, phase });
+    for (const p of Object.values(r.players)) if (p) p.ready = false;
+    if (phase === 'playing') {
+      r.startedAt = Date.now();
+      this.enterStep();
+    }
+    this.touch();
+  }
+
+  /** Put the current step back to its starting state (before a developer solve). */
+  restartStep() {
+    const step = currentStep(this.r);
+    if (!step) return;
+    this.r.stepStates[step.id] = step.init();
+    step.enter?.(this.r.stepStates[step.id], this.ctx(null) as any);
+  }
+
+  revealHints() {
+    const step = currentStep(this.r);
+    if (!step) return;
+    this.r.hintsUsed[step.id] = step.hints.length;
+    this.touch();
+  }
+
+  unlockAllMemories() {
+    for (let ch = 1; ch <= 5; ch++) if (!this.r.memories.includes(ch)) this.r.memories.push(ch);
+    this.touch();
   }
 
   view(slot: Slot, connected: Record<Slot, boolean>, pz: Personalization): ClientView {

@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { WebSocket } from 'ws';
 import type { ClientMsg, Fx, ServerMsg, Slot } from '../shared/protocol.ts';
-import { Engine, newPlayer, newRoomState, type RoomState } from './game/engine.ts';
+import { checkDevPassword } from './dev.ts';
+import { currentStep, Engine, newPlayer, newRoomState, type RoomState } from './game/engine.ts';
+import { DEV_STEPS, jumpTo, solveCurrentStep } from './game/solver.ts';
 import type { PersonalizationStore } from './personalization.ts';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -206,6 +208,8 @@ export class RoomManager {
         room.changed();
         return;
       }
+      case 'dev':
+        return this.dev(conn, msg, send);
       case 'resume': {
         const room = this.rooms.get(String(msg.code ?? '').toUpperCase());
         const slot = (['A', 'B'] as const).find((s) => {
@@ -258,6 +262,54 @@ export class RoomManager {
         return;
     }
     room.changed();
+  }
+
+  private dev(conn: Conn, msg: Extract<ClientMsg, { t: 'dev' }>, send: (m: ServerMsg) => void) {
+    const check = checkDevPassword(msg.password);
+    if (check !== 'ok') return send({ t: 'dev', ok: false, message: check === 'locked' ? 'Too many wrong passwords. Try again in ten minutes.' : 'Wrong password.' });
+    if (msg.op === 'check') return send({ t: 'dev', ok: true, message: 'Developer mode unlocked.', steps: DEV_STEPS });
+    const room = conn.room;
+    if (!room) return send({ t: 'dev', ok: false, message: 'Create or join a chamber first.' });
+    const e = room.engine;
+    const titleOf = (id: string) => (id === 'finale' ? 'the finale' : `“${DEV_STEPS.find((s) => s.id === id)?.title ?? id}”`);
+    let message: string;
+    switch (msg.op) {
+      case 'solve': {
+        const step = currentStep(e.r);
+        if (e.r.phase !== 'playing' || !step) return send({ t: 'dev', ok: false, message: 'There is no puzzle to solve right now.' });
+        if (!solveCurrentStep(e)) return send({ t: 'dev', ok: false, message: `Could not solve ${titleOf(step.id)}.` });
+        message = `solved ${titleOf(step.id)}.`;
+        break;
+      }
+      case 'jump': {
+        const target = String(msg.arg ?? '');
+        if (!jumpTo(e, target)) return send({ t: 'dev', ok: false, message: `Could not jump to ${titleOf(target)}.` });
+        message = `jumped to ${titleOf(target)}.`;
+        break;
+      }
+      case 'restart':
+        e.resetProgress('playing');
+        message = 'restarted from chapter 1.';
+        break;
+      case 'lobby':
+        e.resetProgress('lobby');
+        message = 'back to the common room (progress cleared).';
+        break;
+      case 'hints':
+        if (e.r.phase !== 'playing') return send({ t: 'dev', ok: false, message: 'There is no puzzle right now.' });
+        e.revealHints();
+        message = 'all hints revealed for this puzzle.';
+        break;
+      case 'memories':
+        e.unlockAllMemories();
+        message = 'all five memories unlocked.';
+        break;
+      default:
+        return send({ t: 'dev', ok: false, message: 'Unknown developer action.' });
+    }
+    room.fx({ kind: 'info', message: `Developer mode: ${message}` });
+    room.changed();
+    send({ t: 'dev', ok: true, message: `Done: ${message}` });
   }
 
   sweep() {

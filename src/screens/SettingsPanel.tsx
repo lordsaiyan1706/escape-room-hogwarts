@@ -1,6 +1,7 @@
 import { audio } from '../audio/engine';
 import { settings, useSettings } from '../settings';
 import { Modal } from '../ui/kit';
+import { DevPanel } from './DevPanel';
 
 function Slider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
@@ -39,6 +40,7 @@ export function SettingsPanel({ open, onClose, extra }: { open: boolean; onClose
         <Toggle label="Reduced motion" desc="Calmer animations, fewer particles." checked={s.reducedMotion} onChange={(v) => settings.set({ reducedMotion: v })} />
         <Toggle label="Wand cursor" desc="Replace the mouse pointer with a wand (desktop)." checked={s.wandCursor} onChange={(v) => settings.set({ wandCursor: v })} />
         {extra}
+        <DevPanel />
       </div>
     </Modal>
   );

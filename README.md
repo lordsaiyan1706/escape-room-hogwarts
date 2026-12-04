@@ -77,7 +77,21 @@ Good to know:
 - **Disconnects and refreshes are fine.** Progress is saved on the server. Reopen the site on the same device and you will be put back in.
 - **Settings** (gear): music and effects volume, mute, reduced motion and the wand cursor. Sound only starts after your first tap.
 
-## 5. Tests
+## 5. Developer mode (for testing)
+
+Open **Sound & settings** at the bottom of the menu, or the pause button (⏸) in game, scroll down and choose **Developer mode**. Then enter the password. The default password is **`mischief-managed`**. Set your own with the `DEV_PASSWORD` environment variable; the server prints the current one when it starts.
+
+Once it's unlocked you can:
+- **Solve this puzzle:** plays the correct moves, so clues, items and memories arrive as in real play.
+- **Jump to a puzzle:** go straight to any of the 14 puzzles.
+- **Skip to finale:** watch the ending right away.
+- **Show all hints** and **Unlock memories**.
+- **Restart game:** back to chapter 1.
+- **Back to lobby:** clears progress.
+
+Every action changes the game for **both** players, and the other player sees a short note each time. The password is checked by the server and never sent to the other player's browser. Developer mode stays unlocked until you close the tab or press **Lock**.
+
+## 6. Tests
 
 ```bash
 npm run typecheck
@@ -88,6 +102,10 @@ npm test
 The end-to-end test plays the whole game in two real browsers (desktop and iPhone-sized) against a running server:
 ```bash
 BASE=http://localhost:3001 SHOTS=./test-results npm run e2e
+```
+Developer mode end to end:
+```bash
+BASE=http://localhost:3001 npm run e2e:dev
 ```
 
 ## Project layout
